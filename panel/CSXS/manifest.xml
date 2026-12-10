@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- One CEP panel for After Effects and Premiere Pro 2022 (v22) and later. -->
-<ExtensionManifest Version="11.0" ExtensionBundleId="com.mmg.mcp" ExtensionBundleVersion="0.1.0"
+<ExtensionManifest Version="11.0" ExtensionBundleId="com.mmg.mcp" ExtensionBundleVersion="6.4.0"
   ExtensionBundleName="MMG MCP" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.mmg.mcp.panel" Version="0.1.0" />
+    <Extension Id="com.mmg.mcp.panel" Version="6.4.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

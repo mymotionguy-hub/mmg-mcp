@@ -1,0 +1,75 @@
+name: Test and publish native MCP release
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: server
+      - run: npm test
+        working-directory: server
+  build:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: mac-arm64
+            runner: '["self-hosted","macOS","ARM64","mmg-release"]'
+          - target: mac-x64
+            runner: '["self-hosted","macOS","X64","mmg-release"]'
+          - target: windows-x64
+            runner: '["self-hosted","Windows","X64","mmg-release"]'
+    runs-on: ${{ fromJSON(matrix.runner) }}
+    environment: mmg-release
+    env:
+      MMG_INSTALLER_ORIGIN: ${{ vars.MMG_INSTALLER_ORIGIN }}
+      MMG_CEP_CERT: ${{ vars.MMG_CEP_CERT }}
+      MMG_CEP_PASSWORD: ${{ secrets.MMG_CEP_PASSWORD }}
+      MMG_APPLE_APPLICATION_IDENTITY: ${{ vars.MMG_APPLE_APPLICATION_IDENTITY }}
+      MMG_APPLE_INSTALLER_IDENTITY: ${{ vars.MMG_APPLE_INSTALLER_IDENTITY }}
+      MMG_NOTARY_PROFILE: ${{ vars.MMG_NOTARY_PROFILE }}
+      MMG_WINDOWS_CERT_SHA1: ${{ vars.MMG_WINDOWS_CERT_SHA1 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify tag and settings
+        run: node -e "const v=require('./server/package.json').version;if(process.env.GITHUB_REF_NAME!=='v'+v||!process.env.MMG_INSTALLER_ORIGIN||!process.env.MMG_CEP_CERT)throw Error('Tag/version or release configuration mismatch')"
+      - run: node native/build.mjs ${{ matrix.target }} --production
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.target }}
+          path: native/dist/production/
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-builds
+      - run: node native/collect.mjs release-out release-builds/native-mac-arm64 release-builds/native-mac-x64 release-builds/native-windows-x64
+      - name: Publish complete stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-out/* --verify-tag --title "MMG MCP $GITHUB_REF_NAME" --generate-notes --latest

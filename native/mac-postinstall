@@ -1,0 +1,108 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+scripts="$(cd -- "$(/usr/bin/dirname -- "$0")" && pwd -P)"
+. "$scripts/mac-common"
+
+init postinstall "${3:-/}"
+
+for tool in /usr/bin/dscl /usr/bin/sudo /usr/bin/sed /usr/bin/stat; do
+ [ -x "$tool" ] || fail "Required macOS command is missing: $tool"
+done
+
+[ -r "$scripts/migrate-user" ] || fail 'The package is missing its migration helper; download the installer again.'
+
+ext='/Library/Application Support/Adobe/CEP/extensions/com.mmg.mcp'
+
+owned_panel "$ext" || fail "Installed CEP manifest is missing or invalid: $ext"
+
+[ -x "$ext/runtime/node" ] || fail "Bundled Node runtime is missing or not executable: $ext/runtime/node"
+
+[ -f "$ext/server/dist/index.js" ] || fail 'The installed MCP server entry point is missing.'
+
+# Resolve eligible local users for legacy panel migration.
+# Never modify user-controlled paths with root privileges.
+
+accounts=$(/usr/bin/dscl . -list /Users UniqueID) || fail 'Cannot read local user accounts for migration.'
+
+while read -r name uid; do
+
+ # Validate the account UID.
+ case "$uid" in
+  ''|*[!0-9]*) continue ;;
+ esac
+
+ [ "$uid" -ge 500 ] || continue
+
+ # Skip system and service accounts.
+ case "$name" in
+  _*|root|daemon|nobody|Guest)
+   log "Skipping system or service account: $name"
+   continue
+   ;;
+ esac
+
+ # Resolve the registered home directory.
+ if ! record=$(/usr/bin/dscl . -read "/Users/$name" NFSHomeDirectory); then
+  log "Skipping account with unresolved home: $name"
+  continue
+ fi
+
+ home=$(printf '%s\n' "$record" | /usr/bin/sed -n 's/^NFSHomeDirectory: //p')
+
+ # Skip special system home directories.
+ case "$home" in
+  /|/Users|/var|/private|/private/var|/var/empty*|/private/var/empty*|/var/root*|/private/var/root*|/dev|/dev/*|/nonexistent|/tmp|/tmp/*|/private/tmp|/private/tmp/*)
+   log "Skipping special home directory for $name: $home"
+   continue
+   ;;
+  /*) ;;
+  *)
+   log "Skipping invalid home directory for $name"
+   continue
+   ;;
+ esac
+
+ # Skip unavailable or symbolic-link home directories.
+ if [ ! -d "$home" ] || [ -L "$home" ]; then
+  log "Skipping unavailable or symlink home for $name: $home"
+  continue
+ fi
+
+ # Validate ownership without aborting the entire installation.
+ if ! owner=$(/usr/bin/stat -f '%u' "$home"); then
+  log "WARNING: Skipping home with unreadable ownership for $name: $home"
+  continue
+ fi
+
+ if [ "$owner" != "$uid" ]; then
+  log "WARNING: Skipping home ownership mismatch for $name: $home (expected $uid, found $owner)"
+  continue
+ fi
+
+ # Run migration using the user's privileges instead of root.
+ run "Migrating legacy MMG panels for $name (uid $uid, home $home)" /usr/bin/sudo -n -H -u "#$uid" /bin/sh -s -- "$home" < "$scripts/migrate-user"
+
+done <<< "$accounts"
+
+# Back up legacy system-wide MMG panels.
+for candidate in '/Library/Application Support/Adobe/CEP/extensions/'*; do
+
+ [ "$candidate" != "$ext" ] || continue
+ [ -d "$candidate" ] && [ ! -L "$candidate" ] || continue
+
+ if owned_panel "$candidate"; then
+
+  backup="/Library/Application Support/MMG MCP/Backups/$(/bin/date +%s)-$$"
+
+  run "Creating system migration backup: $backup" /bin/mkdir -p "$backup"
+
+  run "Backing up legacy system panel: $candidate" /bin/mv "$candidate" "$backup/$(/usr/bin/basename "$candidate")"
+
+ fi
+
+done
+
+log 'Installed system-wide for After Effects and Premiere Pro. Pairing settings were retained.'
+
+exit 0

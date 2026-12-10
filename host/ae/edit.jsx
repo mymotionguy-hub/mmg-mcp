@@ -76,9 +76,19 @@
     return P.CENTER_JUSTIFY;
   }
 
+  function validateFont(name) {
+    if (app.fonts && typeof app.fonts.getFontsByPostScriptName === 'function') {
+      var found=app.fonts.getFontsByPostScriptName(String(name)), valid=false;
+      for(var i=0;i<found.length;i++)if(!found[i].isSubstitute)valid=true;
+      if(!valid)MMG.fail('Font not installed: '+name+'. Use ae_listFonts to find a PostScript name.');
+    }
+  }
+  function verifyFont(doc,name) {
+    if(name&&(String(doc.font)!==String(name)||(doc.fontObject&&doc.fontObject.isSubstitute)))MMG.fail('Font assignment failed: '+name+'. AE returned '+doc.font+'. Undo the edit if needed.');
+  }
   function applyStyle(doc, s) {
     if (s.text !== undefined && s.text !== null) doc.text = String(s.text);
-    if (s.font) doc.font = String(s.font);
+    if (s.font) { validateFont(s.font); doc.font = String(s.font); }
     if (s.size) doc.fontSize = Number(s.size);
     if (s.color) { doc.applyFill = true; doc.fillColor = A.color(s.color); }
     if (s.strokeColor) { doc.applyStroke = true; doc.strokeColor = A.color(s.strokeColor); }
@@ -89,7 +99,10 @@
     if (s.tracking !== undefined && s.tracking !== null) doc.tracking = Number(s.tracking);
     if (s.leading !== undefined && s.leading !== null) { doc.autoLeading = false; doc.leading = Number(s.leading); }
     if (s.align) doc.justification = justification(s.align);
-    if (s.allCaps !== undefined && s.allCaps !== null) doc.allCaps = !!s.allCaps;
+    if (s.allCaps !== undefined && s.allCaps !== null) {
+      if (typeof FontCapsOption === 'undefined' || doc.fontCapsOption === undefined) MMG.fail('Caps control requires After Effects 24 or newer.');
+      doc.fontCapsOption = s.allCaps ? FontCapsOption.FONT_ALL_CAPS : FontCapsOption.FONT_NORMAL_CAPS;
+    }
     return doc;
   }
 
@@ -106,6 +119,7 @@
   MMG.fns.ae_addText = function (a) {
     return A.undo('Add text', function () {
       var c = A.findComp(a.comp);
+      if(a.font)validateFont(a.font);
       var l = c.layers.addText(String(a.text));
       var prop = textDoc(l);
       prop.setValue(applyStyle(prop.value, {
@@ -121,7 +135,7 @@
         : [c.width / 2, c.height / 2]);
       var fontAsked = a.font ? String(a.font) : null;
       var out = { layer: A.layerInfo(l), style: docInfo(prop.value) };
-      if (fontAsked && prop.value.font !== fontAsked) out.note = 'Font "' + fontAsked + '" was not found; AE used "' + prop.value.font + '". Use the PostScript name (e.g. "Montserrat-Bold").';
+      verifyFont(prop.value,fontAsked);
       return out;
     });
   };
@@ -137,7 +151,7 @@
         prop.setValue(applyStyle(prop.value, s));
       }
       var out = { layer: A.layerInfo(l), style: docInfo(prop.value) };
-      if (s.font && prop.value.font !== String(s.font)) out.note = 'Font "' + s.font + '" was not found; AE kept "' + prop.value.font + '". Use the PostScript name.';
+      if(s.font){if(prop.numKeys){for(var j=1;j<=prop.numKeys;j++)verifyFont(prop.keyValue(j),s.font);}else verifyFont(prop.value,s.font);}
       return out;
     });
   };
@@ -196,7 +210,8 @@
       }
       if (act === 'moveTo') {
         if (!a.index) MMG.fail('moveTo needs an index.');
-        l.moveTo(Math.max(1, Math.min(c.numLayers, Math.round(a.index))));
+        var dest=Math.max(1,Math.min(c.numLayers,Math.round(a.index)));
+        if(dest<l.index)l.moveBefore(c.layer(dest));else if(dest>l.index)l.moveAfter(c.layer(dest));
       } else if (act === 'moveBefore') l.moveBefore(target());
       else if (act === 'moveAfter') l.moveAfter(target());
       else if (act === 'toTop') l.moveToBeginning();

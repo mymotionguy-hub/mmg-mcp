@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { filesystemTools } from './tools/filesystem.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -9,9 +10,9 @@ import { pproTools } from './tools/ppro.js';
 import { sharedTools } from './tools/shared.js';
 import { jsonResult, ToolDef } from './tools/types.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '6.4.0';
 
-export const tools: ToolDef[] = [...sharedTools, ...aeTools, ...pproTools, ...footageTools];
+export const tools: ToolDef[] = [...sharedTools, ...aeTools, ...pproTools, ...footageTools, ...filesystemTools];
 
 const INSTRUCTIONS = `MMG MCP edits the user's real After Effects and Premiere Pro projects, and scans raw footage.
 - Start with \`status\` to see which apps are connected.
@@ -21,6 +22,7 @@ const INSTRUCTIONS = `MMG MCP edits the user's real After Effects and Premiere P
 - After visual changes, check a frame (ae_exportFrame, pr_exportFrame).
 - Use the batch tools (ae_batch, pr_batch) for many edits in one call.
 - Footage: ft_scan a folder, ft_frames to look at clips, then ft_sortToPremiere into bins.
+- For AE project operations and scripts that return requestId, the action is pending until approved in the local panel; poll ae_getApprovalStatus. Never claim success before completion. Prefer structured tools over scripts.
 - Never delete project media. Removing clips from a timeline is fine when asked. Times are in seconds.
 - In Premiere every edit is its own undo step; tell the user what you changed.`;
 
@@ -37,6 +39,7 @@ async function runTool(t: ToolDef, args: any): Promise<CallToolResult> {
 const server = new McpServer({ name: 'mmg-mcp', version: VERSION }, { instructions: INSTRUCTIONS });
 
 for (const t of tools) {
+  if (process.env.MMG_FOLDER_GRANTS && !(t.name.startsWith(process.env.MMG_STUDIO_APP === 'pr' ? 'pr_' : 'ae_') || t.name.startsWith('fs_'))) continue;
   server.registerTool(
     t.name,
     { description: t.description, inputSchema: t.input as any },

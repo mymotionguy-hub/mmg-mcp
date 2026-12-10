@@ -4,6 +4,7 @@
 // Only listens on 127.0.0.1 and refuses browser requests, so web pages can't drive the app.
 'use strict';
 var http = require('http');
+var protectedFn = require('./approvals.js').protectedFn;
 
 var MAX_BODY = 20 * 1024 * 1024;
 
@@ -50,6 +51,8 @@ function start(opts) {
     // Browsers always send Origin on cross-site requests; our server client never does.
     if (req.headers.origin) return fail(res, 403, 'Requests from web pages are not allowed.');
 
+    if(opts.token && req.headers['x-mmg-token']!==opts.token) return fail(res,403,'Local bridge authentication required.');
+
     var url = (req.url || '').split('?')[0];
     if (req.method === 'GET' && url === '/ping') {
       return send(res, 200, {
@@ -79,6 +82,14 @@ function start(opts) {
       if (!body || typeof body.fn !== 'string' || !/^[A-Za-z0-9_]+$/.test(body.fn)) {
         return fail(res, 400, 'Missing or bad "fn".');
       }
+      if (protectedFn(body.fn) || body.fn === 'ae_getApprovalStatus') {
+        if (!opts.token || !opts.approvals || opts.appName !== 'After Effects') return fail(res,403,'Local approval panel unavailable');
+        try {
+          var result=body.fn==='ae_getApprovalStatus'?opts.approvals.get(body.args&&body.args.requestId):opts.approvals.enqueue(body.fn,body.args);
+          return send(res,200,{ok:true,data:result});
+        } catch(e) {return fail(res,400,e.message);}
+      }
+      if(opts.approvals && opts.approvals.isBusy())return fail(res,409,'An approved operation is still executing. Poll its status.');
       var started = Date.now();
       run(body.fn, body.args, false).then(
         function (json) {
@@ -94,6 +105,7 @@ function start(opts) {
     });
   });
 
+  server.on('error',function(e){if(e.code==='EADDRINUSE'){log('Preferred port is busy; choosing a free local port.');server.listen(0,'127.0.0.1');}});
   server.listen(opts.port, '127.0.0.1');
   return server;
 }

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs with the user's own privileges, never root. Retains recoverable legacy panels.
+set -eu
+home="$1"
+for ext in "$home/Library/Application Support/Adobe/CEP/extensions/"*; do
+ [ -d "$ext" ] || continue
+ [ ! -L "$ext" ] || continue
+ [ -f "$ext/CSXS/manifest.xml" ] || continue
+ if /usr/bin/grep -Eq "ExtensionBundleId[[:space:]]*=[[:space:]]*['\"]com\.mmg\.mcp['\"]" "$ext/CSXS/manifest.xml"; then
+  backup="$home/Library/Application Support/MMG MCP/Backups/$(/bin/date +%s)-$$"
+  /bin/mkdir -p "$backup"
+  printf 'MMG migration: backing up %s to %s\n' "$ext" "$backup" >&2
+  /bin/mv "$ext" "$backup/$(/usr/bin/basename "$ext")"
+ fi
+done
+
+exit 0

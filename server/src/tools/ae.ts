@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { advancedAeTools } from './ae-advanced.js';
 import { callHost } from '../bridge.js';
 import { imageResult, newFramePath, waitForFile } from '../frames.js';
 import { makeBatch } from './batch.js';
@@ -277,6 +278,8 @@ export const aeTools: ToolDef[] = [
     },
   },
 ];
+
+aeTools.push(...advancedAeTools);
 
 aeTools.push(
   makeBatch(

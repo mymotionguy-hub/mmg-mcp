@@ -13,11 +13,20 @@ MMG.round = function (n) {
   return Math.round(n * 1000) / 1000;
 };
 
+// Protected functions are never callable through normal dispatch or any batch.
+MMG.requiresApproval = function(fn) { return fn==='ae_runScript'||fn==='ae_saveProject'||fn==='ae_saveProjectAs'||fn==='ae_setRenderSettings'||fn==='ae_startRender'; };
+MMG.approvedCall = function(fn,argsJson) {
+  if (!MMG.requiresApproval(fn)) return MMG.JSON.stringify({ok:false,error:{message:'Not an approval operation'}});
+  return MMG.dispatch(fn,argsJson,true);
+};
 /** Entry point used by the panel. Always returns a JSON string {ok:true,data} or {ok:false,error}. */
-MMG.call = function (fn, argsJson) {
+MMG.call = function (fn,argsJson) { return MMG.dispatch(fn,argsJson,false); };
+MMG.dispatch = function (fn, argsJson, approved) {
   var out;
   try {
     var args = argsJson ? MMG.JSON.parse(argsJson) : {};
+    if(MMG.requiresApproval(fn)&&!approved)MMG.fail('Local approval required');
+    if(!MMG.fns.hasOwnProperty(fn))MMG.fail('Unknown host function');
     var f = MMG.fns[fn];
     if (typeof f !== 'function') MMG.fail('Unknown host function "' + fn + '". The panel may be older than the server: reinstall MMG MCP.');
     out = { ok: true, data: f(args || {}) };
@@ -40,7 +49,7 @@ MMG.runBatch = function (steps, self) {
   var results = [];
   for (var i = 0; i < steps.length; i++) {
     var name = steps[i].fn, f = MMG.fns[name];
-    if (typeof f !== 'function' || name === self) {
+    if (!MMG.fns.hasOwnProperty(name) || typeof f !== 'function' || name === self || name==='ae_batch' || name==='pr_batch' || MMG.requiresApproval(name) || name==='ae_importAssets' || name==='ae_replaceFootage') {
       return { completed: i, results: results, error: { step: i + 1, message: 'Unknown step "' + name + '".' } };
     }
     try {

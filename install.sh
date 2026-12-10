@@ -20,18 +20,13 @@ echo "Node $(node -v) found at $NODE"
 # 2. Build the server
 step "Building the MCP server"
 cd "$ROOT/server"
-npm install --no-audit --no-fund || die "npm install failed (see above)."
+npm ci --no-audit --no-fund || die "npm install failed (see above)."
 npm run build || die "Build failed (see above)."
 cd "$ROOT"
 
 # 3. Install the panel (After Effects + Premiere share it)
 step "Installing the MMG MCP panel"
-EXT="$HOME/Library/Application Support/Adobe/CEP/extensions/com.mmg.mcp"
-rm -rf "$EXT"
-mkdir -p "$EXT"
-cp -R "$ROOT/panel/." "$EXT/"
-cp -R "$ROOT/host" "$EXT/host"
-echo "Panel copied to $EXT"
+node "$ROOT/scripts/install-panel.mjs" "${1:-}"
 
 # 4. Allow unsigned (dev) panels. CEP 11 = 2022-2024, 12+ = 2025 and later.
 step "Turning on Adobe debug mode for unsigned panels"
@@ -41,6 +36,7 @@ echo "Done (CSXS.11 to CSXS.14)."
 # 5. What to add to Claude
 ENTRY="$ROOT/server/dist/index.js"
 step "Installed. Now connect Claude"
+if [ -n "${1:-}" ]; then echo "Open After Effects > Window > Extensions > MMG MCP > Connect to MMG Studio."; exit 0; fi
 echo
 note "CLAUDE DESKTOP: Settings > Developer > Edit Config. In claude_desktop_config.json, add this"
 note "inside \"mcpServers\" (if the file is empty, paste the whole thing):"

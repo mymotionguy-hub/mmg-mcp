@@ -1,8 +1,9 @@
+import { assetPath } from '../folder-policy.js';
 import { z } from 'zod';
 import { callHost } from '../bridge.js';
 import { imageResult, newFramePath, waitForFile } from '../frames.js';
 import { makeBatch } from './batch.js';
-import { ToolDef } from './types.js';
+import { jsonResult, ToolDef } from './types.js';
 
 const sequence = z
   .string()
@@ -37,13 +38,14 @@ export const pproTools: ToolDef[] = [
   },
   {
     name: 'pr_import',
-    description: 'Import files or folders into a bin (created if missing). Returns what was added.',
+    description: 'Import files into a bin (Studio requires authorized asset paths) (created if missing). Returns what was added.',
     input: {
       paths: z.array(z.string()).min(1).describe('Full file or folder paths on this computer.'),
       bin: z.string().optional().describe('Bin path like "Footage/Day 1". Default: project root.'),
     },
     app: 'ppro',
     hostFn: 'pr_import',
+    run: async ({paths,bin}) => jsonResult(await callHost('ppro','pr_import',{paths:process.env.MMG_FOLDER_GRANTS?paths.map((p:string)=>assetPath(p)):paths,bin})),
     timeoutMs: 300_000,
   },
   {
