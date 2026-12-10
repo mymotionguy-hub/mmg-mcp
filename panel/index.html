@@ -1,22 +1,19 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>MMG MCP</title>
-  <style>
-    html, body { margin: 0; background: #232323; color: #ccc; font: 12px/1.4 -apple-system, "Segoe UI", sans-serif; }
-    body { padding: 10px; }
-    #state { font-weight: 600; margin-bottom: 6px; }
-    #state.ok { color: #7fd07f; }
-    #state.bad { color: #ff7b7b; }
-    #hint { color: #999; margin-bottom: 8px; }
-    #log { font: 11px/1.4 Menlo, Consolas, monospace; color: #aaa; white-space: pre-wrap; word-break: break-all; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MMG Studio</title>
+  <link rel="stylesheet" href="./mmg-studio/panel.css">
 </head>
 <body>
-  <div id="state">Starting…</div>
-  <div id="hint">Keep this panel open (docked is fine) while Claude works.</div>
-  <div id="log"></div>
+  <header class="brand"><span class="brand-mark" aria-hidden="true">M</span><div class="brand-copy"><strong>MMG Studio</strong><span>ADOBE WORKSPACE</span></div><span id="app-badge" class="app-badge">Adobe</span></header>
+  <main id="studio-main"></main>
+  <details class="diagnostics"><summary>Local bridge &amp; diagnostics</summary><div id="state" role="status">Starting local bridge…</div><p id="hint">Keep this panel open while Claude works.</p><pre id="log"></pre></details>
+  <footer>MMG MCP <span>·</span> Powered by your Claude connector</footer>
   <script src="./js/main.js"></script>
+  <script id="mmg-studio-script" src="./mmg-studio/studio-panel.js"></script>
+  <script src="./mmg-studio/folders.js"></script>
+  <script src="./mmg-studio/updates.js"></script>
 </body>
 </html>

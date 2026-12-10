@@ -15,3 +15,7 @@ The installer prints the exact lines to add to Claude. Then restart After Effect
 
 ## Make a zip for the team
 `node scripts/package.mjs` (creates `release/mmg-mcp-<version>.zip` from what is committed)
+
+## Advanced After Effects upgrade (6.4.0)
+
+See [UPGRADE-6.4.0.md](UPGRADE-6.4.0.md) for new tools, local approval safety, testing and release instructions.

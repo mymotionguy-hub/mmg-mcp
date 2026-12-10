@@ -3,3 +3,9 @@ dist/
 *.zxp
 .DS_Store
 release/
+
+.cache/
+native/dist/
+.env
+*.p12
+*.pfx

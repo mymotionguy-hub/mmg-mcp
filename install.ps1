@@ -1,3 +1,4 @@
+param([string]$Origin = "")
 # MMG MCP installer for Windows.
 # Run from the MMG-MCP folder:  powershell -ExecutionPolicy Bypass -File install.ps1
 # Safe to run again: it updates the panel and rebuilds the server.
@@ -19,7 +20,7 @@ Write-Host "Node $(& node -v) found at $($node.Source)"
 Step "Building the MCP server"
 Push-Location (Join-Path $Root 'server')
 try {
-    npm install --no-audit --no-fund
+    npm ci --no-audit --no-fund
     if ($LASTEXITCODE -ne 0) { Stop-Install "npm install failed (see above)." }
     npm run build
     if ($LASTEXITCODE -ne 0) { Stop-Install "Build failed (see above)." }
@@ -27,12 +28,8 @@ try {
 
 # 3. Install the panel (After Effects + Premiere share it)
 Step "Installing the MMG MCP panel"
-$ext = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.mmg.mcp'
-if (Test-Path $ext) { Remove-Item $ext -Recurse -Force }
-New-Item -ItemType Directory -Path $ext -Force | Out-Null
-Copy-Item -Path (Join-Path $Root 'panel\*') -Destination $ext -Recurse -Force
-Copy-Item -Path (Join-Path $Root 'host') -Destination (Join-Path $ext 'host') -Recurse -Force
-Write-Host "Panel copied to $ext"
+& node (Join-Path $Root 'scripts/install-panel.mjs') $Origin
+if ($LASTEXITCODE -ne 0) { Stop-Install 'Panel installation failed.' }
 
 # 4. Allow unsigned (dev) panels. CEP 11 = 2022-2024, 12+ = 2025 and later.
 Step "Turning on Adobe debug mode for unsigned panels"
@@ -48,6 +45,7 @@ $entry = Join-Path $Root 'server\dist\index.js'
 $block = [ordered]@{ command = $node.Source; args = @($entry) } | ConvertTo-Json -Depth 4
 
 Step "Installed. Now connect Claude"
+if ($Origin) { Write-Host "Open After Effects > Window > Extensions > MMG MCP > Connect to MMG Studio."; exit 0 }
 Write-Host ""
 Write-Host "CLAUDE DESKTOP: Settings > Developer > Edit Config. In claude_desktop_config.json, add this" -ForegroundColor Yellow
 Write-Host "inside ""mcpServers"" (if the file is empty, paste the whole thing):" -ForegroundColor Yellow

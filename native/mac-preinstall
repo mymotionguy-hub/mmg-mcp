@@ -1,0 +1,29 @@
+#!/bin/bash
+# PackageKit runs this as root. No repository, Node, npm or user shell is needed.
+set -Eeuo pipefail
+scripts="$(cd -- "$(/usr/bin/dirname -- "$0")" && pwd -P)"
+. "$scripts/mac-common"
+init preinstall "${3:-/}"
+for tool in /bin/ps /usr/bin/grep /usr/libexec/PlistBuddy; do
+ [ -x "$tool" ] || fail "Required macOS command is missing: $tool"
+done
+log 'Checking Adobe host processes'
+processes=$(/bin/ps -axww -o pid=,comm=) || fail 'Cannot inspect running applications; restart macOS and retry.'
+# Match actual host executables, not helper processes or arbitrary command arguments.
+active=$(printf '%s\n' "$processes" | /usr/bin/grep -E '/Adobe (After Effects[^/]*\.app/Contents/MacOS/(After Effects|AfterFX)|Premiere Pro[^/]*\.app/Contents/MacOS/Adobe Premiere Pro)$' || true)
+[ -z "$active" ] || fail "Close After Effects and Premiere Pro, then retry. Running hosts: $active"
+ext='/Library/Application Support/Adobe/CEP/extensions/com.mmg.mcp'
+log "Checking extension destination: $ext"
+[ ! -L "$ext" ] || fail "Refusing to replace a symlink: $ext"
+if [ -e "$ext" ] && ! owned_panel "$ext"; then
+ fail "Another or damaged extension occupies $ext. Its manifest does not identify com.mmg.mcp; it has not been changed."
+fi
+app='/Applications/Uninstall MMG MCP.app'
+log "Checking uninstaller destination: $app"
+[ ! -L "$app" ] || fail "Refusing to replace a symlink: $app"
+if [ -e "$app" ]; then
+ identity=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null) || identity=missing
+ [ "$identity" = com.mmg.studio.uninstaller ] || fail "Conflicting uninstaller at $app (bundle identifier: $identity). This item has not been changed."
+fi
+log 'Preflight passed; system-wide installation does not require console-user home, Node.js or repository files.'
+exit 0

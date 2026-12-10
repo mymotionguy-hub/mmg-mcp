@@ -97,21 +97,22 @@ const text = (r) => r.content.find((c) => c.type === 'text').text;
 
 const { tools } = await client.listTools();
 const names = tools.map((t) => t.name);
-assert.equal(names.length, 34);
-for (const n of ['ae_batch', 'pr_cut', 'pr_trimMove', 'pr_batch', 'ft_scan', 'ft_frames', 'ft_sortToPremiere']) assert.ok(names.includes(n), n);
+assert.equal(names.length, 72);
+for (const n of ['ae_batch', 'pr_cut', 'pr_trimMove', 'pr_batch', 'ft_scan', 'ft_frames', 'ft_sortToPremiere','fs_list_roots','fs_list_directory','fs_search_files','fs_read_file','fs_import_asset']) assert.ok(names.includes(n), n);
 const hostSrc = jsxFiles(join(repo, 'host')).map((f) => readFileSync(f, 'utf8')).join(' ');
 const registry = [
   ...(await import('../dist/tools/shared.js')).sharedTools,
   ...(await import('../dist/tools/ae.js')).aeTools,
   ...(await import('../dist/tools/ppro.js')).pproTools,
   ...(await import('../dist/tools/footage.js')).footageTools,
+  ...(await import('../dist/tools/filesystem.js')).filesystemTools,
 ];
-assert.equal(registry.length, 34);
+assert.equal(registry.length, 72);
 for (const t of registry) {
-  if (t.hostFn) assert.ok(hostSrc.includes('MMG.fns.' + t.hostFn + ' ='), 'host function missing: ' + t.hostFn);
+  if (t.hostFn) assert.ok(hostSrc.includes('MMG.fns.' + t.hostFn + ' =') || hostSrc.includes("edit('" + t.hostFn + "'") || hostSrc.includes('F.' + t.hostFn + '='), 'host function missing: ' + t.hostFn);
   else assert.ok(t.run, 'tool has neither hostFn nor run: ' + t.name);
 }
-ok('lists 34 tools, each wired to a host function or server code');
+ok('lists 72 tools, each wired to a host function or server code');
 
 let r = await client.callTool({ name: 'status', arguments: {} });
 let s = JSON.parse(text(r));

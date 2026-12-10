@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {homedir} from 'node:os';
 // Client side of the bridge: talks HTTP to the MMG MCP panel running inside the app.
 
 export type AppId = 'ae' | 'ppro';
@@ -20,12 +23,14 @@ function notReachable(app: AppId): string {
 }
 
 async function request(app: AppId, path: string, body: unknown, timeoutMs: number): Promise<any> {
-  const { label, port } = APPS[app];
+  const { label } = APPS[app];
+  let port=APPS[app].port,token:string|undefined;
+  if(!(app==='ae'?process.env.MMG_AE_PORT:process.env.MMG_PPRO_PORT)){try{const dir=join(process.platform==='win32'?process.env.LOCALAPPDATA!:join(homedir(),'Library','Application Support'),'MMG MCP','Studio');const endpoint=JSON.parse(readFileSync(join(dir,app==='ppro'?'bridge-pr.json':'bridge-ae.json'),'utf8'));if(endpoint.app!==label||!Number.isInteger(endpoint.port)||endpoint.port<1024||endpoint.port>65535||! /^[a-f0-9]{64}$/.test(endpoint.token))throw Error('Invalid bridge endpoint');port=endpoint.port;token=endpoint.token;}catch(e:any){if(e.code!=='ENOENT')throw new BridgeError('Local bridge configuration invalid; reopen the Adobe panel.');}}
   let res: Response;
   try {
     res = await fetch(`http://127.0.0.1:${port}${path}`, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers: {...(body === undefined ? {} : { 'content-type': 'application/json' }),...(token?{'x-mmg-token':token}:{})},
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
