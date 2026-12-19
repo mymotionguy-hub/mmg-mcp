@@ -49,7 +49,7 @@ MMG.runBatch = function (steps, self) {
   var results = [];
   for (var i = 0; i < steps.length; i++) {
     var name = steps[i].fn, f = MMG.fns[name];
-    if (!MMG.fns.hasOwnProperty(name) || typeof f !== 'function' || name === self || name==='ae_batch' || name==='pr_batch' || MMG.requiresApproval(name) || name==='ae_importAssets' || name==='ae_replaceFootage') {
+    if (!MMG.fns.hasOwnProperty(name) || typeof f !== 'function' || name === self || name==='ae_batch' || name==='pr_batch' || MMG.requiresApproval(name) || name==='ae_importAssets' || name==='ae_replaceFootage' || name==='pr_importMogrt' || name==='pr_animatedCaptions' || name==='pr_importCaptions' || name==='pr_queueExport' || name==='pr_startExports' || name==='pr_removeRanges') {
       return { completed: i, results: results, error: { step: i + 1, message: 'Unknown step "' + name + '".' } };
     }
     try {

@@ -1,3 +1,4 @@
+import { advancedPremiereTools } from './ppro-advanced.js';
 import { assetPath } from '../folder-policy.js';
 import { z } from 'zod';
 import { callHost } from '../bridge.js';
@@ -214,3 +215,5 @@ pproTools.push(
     'Run many Premiere edits in order in one call. Each edit is still its own undo step. Re-read the sequence between steps that depend on clip indexes, or use clip names.',
   ),
 );
+
+pproTools.push(...advancedPremiereTools);

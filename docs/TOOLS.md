@@ -49,3 +49,7 @@ Inputs in brackets; `?` = optional. Times in seconds. Every tool returns JSON.
 | `ft_scan` | Scan a folder: duration, resolution, fps, codec, audio, date for each clip | folder, recursive? |
 | `ft_frames` | Contact sheet (e.g. 6 frames) per clip, returned as images for Claude to tag | files[], count? |
 | `ft_sortToPremiere` | Import and sort clips into Premiere bins from Claude's tags; add markers | plan[{file, bin, markers?}] |
+
+## Premiere Pro 6.5.0 additions
+
+36 new structured Premiere tools for advanced timeline control, effects/keyframes, audio, MOGRTs, captions, local analysis and export. See the complete [6.5.0 tool catalog and workflow notes](../UPGRADE-6.5.0.md). Long media jobs return a job ID and must be polled.

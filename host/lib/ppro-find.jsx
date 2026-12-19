@@ -166,6 +166,7 @@ MMG.pr = MMG.pr || {};
   P.clipInfo = function (c, i) {
     var o = {
       index: i + 1,
+      id: String(c.nodeId),
       name: c.name,
       start: P.sec(c.start),
       end: P.sec(c.end),

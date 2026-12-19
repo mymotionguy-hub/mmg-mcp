@@ -1,6 +1,6 @@
 // Panel entry: loads the ExtendScript host code, then starts the local HTTP bridge.
 (function () {
-  var PANEL_VERSION = '6.4.0';
+  var PANEL_VERSION = '6.5.0';
   var cep = window.__adobe_cep__;
   var stateEl = document.getElementById('state');
   var logEl = document.getElementById('log');

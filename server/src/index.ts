@@ -10,7 +10,7 @@ import { pproTools } from './tools/ppro.js';
 import { sharedTools } from './tools/shared.js';
 import { jsonResult, ToolDef } from './tools/types.js';
 
-export const VERSION = '6.4.0';
+export const VERSION = '6.5.0';
 
 export const tools: ToolDef[] = [...sharedTools, ...aeTools, ...pproTools, ...footageTools, ...filesystemTools];
 
@@ -24,6 +24,7 @@ const INSTRUCTIONS = `MMG MCP edits the user's real After Effects and Premiere P
 - Footage: ft_scan a folder, ft_frames to look at clips, then ft_sortToPremiere into bins.
 - For AE project operations and scripts that return requestId, the action is pending until approved in the local panel; poll ae_getApprovalStatus. Never claim success before completion. Prefer structured tools over scripts.
 - Never delete project media. Removing clips from a timeline is fine when asked. Times are in seconds.
+- Premiere advanced media tools return job IDs: poll pr_mediaJobStatus until completed; do not claim analysis or transcription succeeded early. Review silence plans and use pr_removeRanges on a duplicate. Use pr_exportStatus for AME jobs.
 - In Premiere every edit is its own undo step; tell the user what you changed.`;
 
 async function runTool(t: ToolDef, args: any): Promise<CallToolResult> {
